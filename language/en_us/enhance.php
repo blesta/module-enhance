@@ -71,6 +71,7 @@ $lang['Enhance.!error.module_row.missing'] = 'An internal error occurred. The mo
 $lang['Enhance.!error.domain.format'] = 'Please enter a valid domain name.';
 $lang['Enhance.!error.username.format'] = 'The username may contain only letters, numbers, dashes, and underscores and must be between 3 and 16 characters in length.';
 $lang['Enhance.!error.password.length'] = 'The password must be at least 8 characters in length.';
+$lang['Enhance.!error.server_group.invalid'] = 'The selected location is not an Enhance server group. Please contact support.';
 $lang['Enhance.!error.password.change'] = 'Unable to change the password. Please try again.';
 
 
@@ -107,4 +108,7 @@ $lang['Enhance.service_fields.password'] = 'Password';
 
 // Package Fields
 $lang['Enhance.package_fields.package'] = 'Package';
+$lang['Enhance.package_fields.server_group'] = 'Server Group';
+$lang['Enhance.package_fields.server_group_auto'] = 'Automatic (let Enhance choose)';
+$lang['Enhance.package_fields.server_group_tooltip'] = 'Places new websites on the servers of this Enhance server group. A configurable option named enhance_server_group, whose values are server group names or IDs, overrides this setting.';
 $lang['Enhance.package_fields.package_tooltip'] = 'Enter the Plan ID from your Enhance control panel. Plans could not be loaded automatically.';

@@ -134,10 +134,17 @@ class EnhanceApi
      * @param string $customer_org_id The existing customer organization ID
      * @param string $login_id The existing login ID
      * @param string $password The password for the account
+     * @param string|null $server_group_id The Enhance server group to place the website in (optional)
      * @return array Returns array with website info, subscription info, or error
      */
-    public function createWebsiteForExistingCustomer($domain, $package, $customer_org_id, $login_id, $password)
-    {
+    public function createWebsiteForExistingCustomer(
+        $domain,
+        $package,
+        $customer_org_id,
+        $login_id,
+        $password,
+        $server_group_id = null
+    ) {
         // Step 1: Create subscription for the existing customer
         $subscriptionResponse = $this->createCustomerSubscription($customer_org_id, $package);
 
@@ -161,6 +168,10 @@ class EnhanceApi
             'domain' => $domain,
             'subscriptionId' => $subscription_id
         ];
+
+        if (!empty($server_group_id)) {
+            $websiteData['serverGroupId'] = $server_group_id;
+        }
 
         $websiteResponse = $this->apiRequest("orgs/{$customer_org_id}/websites", $websiteData, 'POST');
 
@@ -217,10 +228,17 @@ class EnhanceApi
      * @param string $customer_email The customer email address
      * @param string $customer_name The customer name
      * @param string $password The password for the account
+     * @param string|null $server_group_id The Enhance server group to place the website in (optional)
      * @return array Returns array with website info, customer info, subscription info, or error
      */
-    public function createWebsite($domain, $package, $customer_email, $customer_name, $password)
-    {
+    public function createWebsite(
+        $domain,
+        $package,
+        $customer_email,
+        $customer_name,
+        $password,
+        $server_group_id = null
+    ) {
         // Step 1: Create new customer (organization + login + member)
         $customerResult = $this->createCustomer($customer_name, $customer_email, $password);
 
@@ -260,6 +278,10 @@ class EnhanceApi
             'domain' => $domain,
             'subscriptionId' => $subscription_id
         ];
+
+        if (!empty($server_group_id)) {
+            $websiteData['serverGroupId'] = $server_group_id;
+        }
 
         // Websites are created under customer organization
         $websiteResponse = $this->apiRequest("orgs/{$customer_org_id}/websites", $websiteData, 'POST');
@@ -976,6 +998,16 @@ class EnhanceApi
     public function getPlans()
     {
         return $this->apiRequest("orgs/{$this->org_id}/plans", [], 'GET');
+    }
+
+    /**
+     * Get the server groups that websites can be placed in
+     *
+     * @return EnhanceResponse
+     */
+    public function getServerGroups()
+    {
+        return $this->apiRequest('servers/groups', [], 'GET');
     }
 
     /**

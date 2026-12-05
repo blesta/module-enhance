@@ -386,8 +386,9 @@ class Enhance extends Module
 
         $fields = new ModuleFields();
 
-        // Fetch available plans from the API
+        // Fetch available plans and server groups from the API
         $plans = [];
+        $server_groups = ['' => Language::_('Enhance.package_fields.server_group_auto', true)];
         $row = $this->getModuleRow($vars->module_row ?? null);
 
         if ($row) {
@@ -413,6 +414,13 @@ class Enhance extends Module
                                 $plans[$plan->id] = $plan->name ?? 'Plan ' . $plan->id;
                             }
                         }
+                    }
+                }
+
+                $groups_response = $api->getServerGroups();
+                if (!$groups_response->errors()) {
+                    foreach ($groups_response->response()->items ?? [] as $group) {
+                        $server_groups[$group->id] = $group->name ?? $group->id;
                     }
                 }
             } catch (\Throwable $e) {
@@ -450,6 +458,25 @@ class Enhance extends Module
         }
 
         $fields->setField($package);
+
+        // Keep a saved group selectable even when the groups could not be loaded
+        $saved_group = $vars->meta['server_group'] ?? null;
+        if (!empty($saved_group) && !isset($server_groups[$saved_group])) {
+            $server_groups[$saved_group] = $saved_group;
+        }
+
+        // Set the Server Group field
+        $server_group = $fields->label(Language::_('Enhance.package_fields.server_group', true), 'enhance_server_group');
+        $server_group->attach(
+            $fields->fieldSelect(
+                'meta[server_group]',
+                $server_groups,
+                $saved_group,
+                ['id' => 'enhance_server_group']
+            )
+        );
+        $server_group->attach($fields->tooltip(Language::_('Enhance.package_fields.server_group_tooltip', true)));
+        $fields->setField($server_group);
 
         return $fields;
     }
@@ -518,6 +545,16 @@ class Enhance extends Module
         $customer_email = null;
         // Only provision the service if 'use_module' is true
         if ($vars['use_module'] == 'true') {
+            // The configurable option, when chosen, overrides the package's server group
+            $server_group_id = $this->getServerGroupId(
+                $api,
+                ($vars['configoptions']['enhance_server_group'] ?? null) ?: ($package->meta->server_group ?? null)
+            );
+
+            if ($this->Input->errors()) {
+                return;
+            }
+
             $masked_params = $params;
             $masked_params['password'] = '***';
 
@@ -574,7 +611,8 @@ class Enhance extends Module
                     $params['package'],
                     $existing_org_id,
                     $existing_login_id,
-                    $params['password']
+                    $params['password'],
+                    $server_group_id
                 );
             } else {
                 // Create new customer and website
@@ -584,7 +622,8 @@ class Enhance extends Module
                     $params['package'],
                     $customer_email,
                     $customer_name,
-                    $params['password']
+                    $params['password'],
+                    $server_group_id
                 );
             }
 
@@ -1104,6 +1143,36 @@ class Enhance extends Module
     public function validateUsername($username)
     {
         return preg_match('/^[a-zA-Z0-9][a-zA-Z0-9_-]{2,15}$/', $username);
+    }
+
+    /**
+     * Finds the Enhance server group matching the given ID or name. Sets Input errors when none matches.
+     *
+     * @param EnhanceApi $api The EnhanceApi instance
+     * @param string|null $selected The server group ID or name, if any
+     * @return string|null The server group ID, or null to let Enhance choose the server
+     */
+    private function getServerGroupId($api, $selected)
+    {
+        $selected = trim((string) $selected);
+        if ($selected === '') {
+            return null;
+        }
+
+        $response = $api->getServerGroups();
+        $groups = $response->errors() ? [] : ($response->response()->items ?? []);
+
+        foreach ($groups as $group) {
+            if (strcasecmp($group->id, $selected) === 0 || strcasecmp($group->name ?? '', $selected) === 0) {
+                return $group->id;
+            }
+        }
+
+        $this->Input->setErrors(
+            ['server_group' => ['invalid' => Language::_('Enhance.!error.server_group.invalid', true)]]
+        );
+
+        return null;
     }
 
     /**
